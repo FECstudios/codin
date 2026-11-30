@@ -7,8 +7,12 @@ import { startServer } from "./server.js";
 import { summarize } from "./summary.js";
 
 const POLL_MS = 5000;
+const BROWSER_URL_MS = 10 * 60 * 1000;
+const BROWSERS = /firefox|chrom|brave|edge|vivaldi|opera|librewolf|zen/i;
 const getWindow = pickBackend();
 let last = '';
+
+let browser = { url: '', time: 0 }
 
 const spans = new SpanTracker((span) => {
     appendSpan(span);
@@ -22,6 +26,9 @@ async function tick(): Promise<void> {
         if (!w) {
             spans.close();
             return;
+        }
+        if (BROWSERS.test(w.app) && Date.now() - browser.time < BROWSER_URL_MS) {
+            w.url = browser.url
         }
         const category = classify(w);
         spans.update(w, category)
@@ -44,6 +51,7 @@ const lastSeen: Record<string, number> = {};
 startServer(
     (e) => {
         lastSeen[e.source] = e.time;
+        if (e.source === 'browser' && e.url) browser = {url: e.url, time: e.time};
         console.log(`   happening: ${e.source} ${e.type}${e.project ? ' ' + e.project : ''}`);
     },
     () => ({ ...summarize(new Date(), spans.open), lastSeen }),

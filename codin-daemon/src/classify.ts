@@ -2,7 +2,8 @@ import { ActiveWindow } from "./window.js";
 
 export type Category = 'code' | 'docs' | 'ai' | 'testing' | 'other';
 
-const EDITORS = /^(code|code-oss|vscodium|cursor|zed|kate|nvim|jetbrains|idea)/i;
+const EDITORS = /code|vscodium|cursor|zed|kate|nvim|jetbrains|idea/i;
+
 
 const RULES: [Category, RegExp][] = [
     ['ai', /claude\.ai|claude|chatgpt|gemini\.google|perplexity/i],
