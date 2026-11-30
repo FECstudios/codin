@@ -1,14 +1,27 @@
 import { classify } from "./classify.js";
+import { SpanTracker } from "./spans.js";
+import { appendSpan } from "./store.js";
 import { pickBackend } from "./window.js";
+import { startServer } from "./server.js";
+import { summarize } from "./summary.js";
 const POLL_MS = 5000;
 const getWindow = pickBackend();
 let last = '';
+const spans = new SpanTracker((span) => {
+    appendSpan(span);
+    const secs = Math.round((span.end - span.start) / 1000);
+    console.log(`   counted: ${span.category} ${secs} seconds`);
+});
 async function tick() {
     try {
         const w = await getWindow();
-        if (!w)
+        if (!w) {
+            spans.close();
             return;
-        const line = `${classify(w).padEnd(8)} ${w.app} | ${w.title}`;
+        }
+        const category = classify(w);
+        spans.update(w, category);
+        const line = `${category.padEnd(8)} ${w.app} | ${w.title}`;
         if (line === last)
             return;
         last = line;
@@ -21,3 +34,14 @@ async function tick() {
 console.log("CODIN Deamon has started! ctrl - c to close");
 setInterval(tick, POLL_MS);
 tick();
+const lastSeen = {};
+startServer((e) => {
+    lastSeen[e.source] = e.time;
+    console.log(`   happening: ${e.source} ${e.type}${e.project ? ' ' + e.project : ''}`);
+}, () => ({ ...summarize(new Date(), spans.open), lastSeen }));
+for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+        spans.close();
+        process.exit();
+    });
+}

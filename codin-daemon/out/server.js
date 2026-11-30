@@ -1,0 +1,43 @@
+import * as http from 'node:http';
+export const PORT = 5917;
+const MAX_BODY = 10_000;
+export function startServer(onEvent, getSummary) {
+    const server = http.createServer((req, res) => {
+        const send = (status, body) => {
+            res.writeHead(status, { 'Content-Type': 'application/json' });
+            res.end(body === undefined ? '' : JSON.stringify(body));
+        };
+        if (req.method === 'GET' && req.url === '/summary') {
+            return send(200, getSummary());
+        }
+        if (req.method === 'POST' && req.url === "/event") {
+            if (!req.headers['content-type']?.startsWith('application/json')) {
+                return send(415, { error: 'json only' });
+            }
+            let body = '';
+            req.on('data', (chunk) => {
+                body += chunk;
+                if (body.length > MAX_BODY)
+                    req.destroy();
+            });
+            req.on('end', () => {
+                try {
+                    const e = JSON.parse(body);
+                    if (typeof e.source !== 'string' || typeof e.type !== 'string') {
+                        return send(400, { error: 'source and type required' });
+                    }
+                    onEvent({ source: e.source, type: e.type, time: Date.now(), url: e.url, project: e.project });
+                    send(204);
+                }
+                catch {
+                    send(400, { error: 'bad json' });
+                }
+            });
+            return;
+        }
+        send(404, { error: 'not found' });
+    });
+    server.on('error', (err) => console.error('server issue: ', err.message));
+    server.listen(PORT, '127.0.0.1', () => console.log(`server: http://127.0.0.1:${PORT}`));
+    return server;
+}
