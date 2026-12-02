@@ -1,6 +1,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode'
 import { AIDetector, lineDelta } from './ai'
+import { notifyDeamon } from './daemon';
 import { Store } from './store';
 import { Category, Heartbeat } from './types';
 
@@ -53,10 +54,12 @@ export class Tracker implements vscode.Disposable {
             vscode.window.onDidChangeTextEditorSelection((e) => {
                 if (e.kind === vscode.TextEditorSelectionChangeKind.Command) return;
                 this.lastEditor = Date.now();
+                this.notifyActive();
                 this.schedule(false);
             }),
             vscode.window.onDidChangeTextEditorVisibleRanges(() => {
                 this.lastEditor = Date.now();
+                this.notifyActive();
                 this.schedule(false);
             }),
             vscode.window.onDidChangeActiveTextEditor(() => {
@@ -122,12 +125,25 @@ export class Tracker implements vscode.Disposable {
     dispose(): void {
         this.stop();
     }
-    
+
+    private notifyActive(): void {
+        const doc = vscode.window.activeTextEditor?.document;
+        if (!doc || !TRACKED.includes(doc.uri.scheme)) return;
+        const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
+        notifyDeamon('active', folder?.name ?? vscode.workspace.name);
+    }
+
     private onChange(e: vscode.TextDocumentChangeEvent): void {
         const kind = this.ai.classify(e);
 
         const isActiveDoc = e.document === vscode.window.activeTextEditor?.document;
         if (kind !== 'ai' && isActiveDoc && e.contentChanges.length > 0) this.lastEdit = Date.now();
+        if(TRACKED.includes(e.document.uri.scheme) && e.contentChanges.length > 0) {
+            const folder = vscode.workspace.getWorkspaceFolder(e.document.uri);
+            const project = folder?.name ?? vscode.workspace.name;
+            notifyDeamon(kind === 'ai' ? 'ai-edit' : 'edit', project);
+        }
+        
         if(TRACKED.includes(e.document.uri.scheme)) {
             const delta = lineDelta(e);
             if (delta !== 0) {

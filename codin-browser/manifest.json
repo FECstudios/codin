@@ -1,0 +1,25 @@
+{
+
+    "manifest_version": 3,
+    "name": "Codin",
+    "version": "0.0.1",
+    "description": "Tells the local Codin daemon which tab you are on and when you are active.",
+    "permissions": ["tabs"],
+    "host_permissions": ["http://127.0.0.1:5917/*"],
+    "background": {
+        "scripts": ["background.js"],
+        "service_worker": "background.js"
+    },
+    "content_scripts": [
+        {
+            "matches": ["http://*/*", "https://*/*"],
+            "js": ["content.js"],
+            "run_at": "document_idle"
+        }
+
+    ],
+    "browser_specific_settings": {
+        "gecko": { "id": "codin@localhost", "strict_min_version": "128.0" }
+    }
+
+}

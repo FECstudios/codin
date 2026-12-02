@@ -1,0 +1,23 @@
+import * as http from 'http'
+
+const DAEMON = { host: '127.0.0.1', port: 5917, path: '/event'};
+const MIN_GAP_MS = 10 * 1000;
+
+let lastSent = 0;
+
+export function notifyDeamon(type: string, project?: string): void {
+    const now = Date.now();
+    if (now - lastSent < MIN_GAP_MS) return;
+    lastSent = now;
+
+    const body = JSON.stringify({ source: 'vscode', type, project });
+    const req = http.request({
+        ...DAEMON,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body)},
+        timeout: 1000,
+    });
+    req.on('error', () => {});
+    req.on('timeout', () => req.destroy());
+    req.end(body);
+}

@@ -6,7 +6,8 @@
     "main": "out/index.js",
     "scripts": {
         "build": "tsc",
-        "start": "tsc && node out/index.js"
+        "start": "tsc && node out/index.js",
+        "verify": "tsc && node out/verify.js"
     },
     "devDependencies": {
         "@types/node": "^26.6.10",
