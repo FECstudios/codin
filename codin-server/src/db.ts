@@ -1,0 +1,30 @@
+import { DatabaseSync } from 'node:sqlite'
+
+export const db = new DatabaseSync(process.env.CODIN_DB ?? 'codin.db');
+
+db.exec('PRAGMA journal_mode = WAL');
+
+db.exec(`
+    CREATE TABLE IF NOT EXISTS users(
+        id          INTEGER PRIMARY KEY,
+        name        TEXT NOT NULL UNIQUE,
+        key_hash    TEXT NOT NULL UNIQUE,
+        last_hash   TEXT,
+        last_end    INTEGER,
+        created     INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS spans (
+        id          INTEGER PRIMARY KEY,
+        user_id     INTEGER NOT NULL REFERENCES users(id),
+        start       INTEGER NOT NULL,   -- seconds
+        end         INTEGER NOT NULL,
+        category    TEXT NOT NULL,
+        project     TEXT,
+        hash        TEXT NOT NULL,
+        prev        TEXT NOT NULL,
+        UNIQUE (user_id, hash)
+    );
+
+    CREATE INDEX IF NOT EXISTS spans_user_start ON spans (user_id, start);
+    `)
