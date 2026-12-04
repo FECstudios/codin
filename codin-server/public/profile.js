@@ -1,0 +1,77 @@
+const $ = (id) => document.getElementById(id);
+
+function duration(seconds) {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600))
+    if (h === 0) return `${m} min`;
+    return `${h} h ${m} min`;
+}
+
+function fillTable(table, totals) {
+    table.replaceChildren();
+    const rows = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+    if (rows.length === 0) rows.push(['nothing yet', 0]);
+    for (const [name, secs] of rows) {
+        const tr = table.insertRow();
+        tr.insertCell().textContent = name;
+        tr.insertCell().textContent = duration(secs);
+    }
+}
+
+function drawChart(days) {
+    const chart = $('chart');
+    chart.replaceChildren();
+    const max = Math.max(3600, ...days.map((d) => d.seconds));
+    for (const d of days) {
+        const day = document.createElement('div');
+        day.className = 'day';
+        day.title = `${d.date}: ${duration(d.seconds)} (AI ${duration(d.aiSeconds)})`;
+
+        const bar = document.createElement('div')
+        bar.className = 'bar';
+
+        const ai = document.createElement('div');
+        ai.className = 'ai';
+        ai.style.height = `${(d.ai.seconds / max) * 100}%`
+        const human = document.createElement('div');
+        human.className = 'human';
+        human.style.height = `${((d.seconds - d.aiSeconds) / max) * 100}%`
+        bar.append(ai, human);
+
+        const label = document.createElement('span');
+        label.textContent = d.date.slice(5);
+        day.append(bar,label);
+        chart.append(day);
+    }
+}
+
+async function main(params) {
+    const name = location.pathname.split('/').filter(Boolean)[1];
+    document.title = `${name} - codin`;
+
+    const res = await fetch(`/api/users/${encodeURIComponent(name)}`)
+    const data = await res.json();
+    if (!res.ok) {
+        $('name').textContent = name;
+        $('error').textContent = data.error ?? `error ${res.status}`;
+        $('error').hidden = false;
+        return
+    }
+    $('name').textContent = data.name;
+    $('since').textContent = `tracking since ${data.since}`;
+    $('today').textContent = duration(data.today.totalSeconds);
+    $('week').textContent = duration(data.last7days.totalSeconds);
+    const week = data.last7days;
+    const aiShare = week.totalSeconds ? (week.byCategory.ai ?? 0) / week.totalSeconds : 0;
+    $('ai').textContent = `${Math.round(aiShare * 100)} %`;
+
+    drawChart(data.days);
+    fillTable($('categories'), week.byCategory);
+    fillTable($('projects'), week.byProject);
+    $('stats').hidden = false;
+}
+
+main.catch((err) => {
+    $('error').textContent = ` could not load: ${err.message}`;
+    $('error').hidden = false;
+})

@@ -4,7 +4,7 @@ import * as fs from 'node:fs'
 import { createHash } from "node:crypto";
 import { Span } from './spans.js'
 
-const DIR = path.join(os.homedir(), '.codin');
+export const DIR = path.join(os.homedir(), '.codin');
 
 export function fileFor(date: Date): string {
     const y = date.getFullYear();
@@ -50,6 +50,7 @@ export function appendSpan(span: Span): void {
         end: Math.round(span.end / 1000),
         prev,
     };
+    if (record.end <= record.start) return;
     const hash = sha256(JSON.stringify(record));
     fs.appendFileSync(file, JSON.stringify({ ...record, hash }) + '\n', 'utf-8')
     lastHashes.set(file, hash);

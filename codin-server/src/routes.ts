@@ -120,11 +120,27 @@ export function profile(res: ServerResponse, name: string): void {
         }
         return { totalSeconds, byCategory, byProject };
     };
+
+    const rows = db.prepare(`
+        SELECT start / 86400 AS day, SUM(end - start) AS secs,
+            SUM(CASE WHEN category = 'ai' THEN end - start ELSE 0 END) AS ai
+        FROM spans WHERE user_id = ? AND start >= ?
+        GROUP BY day`).all(user.id, weekStart) as {day: number; secs: number; ai: number}[];
+    const days = [];
+    for (let d = weekStart / 86400; d <= todayStart/86400; d++) {
+        const r = rows.find((row) => row.day === d);
+        days.push({
+            date: new Date(d * 86400 * 1000).toISOString().slice(0, 10),
+            seconds: r?.secs ?? 0,
+            aiSeconds: r?.ai ?? 0,
+        });
+    }
     
     send(res, 200, {
         name: user.name,
         since: new Date(user.created * 1000).toISOString().slice(0, 10),
         today: totals(todayStart),
         last7days: totals(weekStart),
+        days,
     });
 }

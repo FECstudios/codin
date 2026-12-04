@@ -1,0 +1,46 @@
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>codin profile</title>
+        <link rel="stylesheet" href="/static/profile.css">
+        <script src="/static/profile.js" defer></script>
+    </head>
+    <body>
+        <main>
+            <h1 id="name">loading...</h1>
+            <p id="since" class="muted"></p>
+            <p id="error" class="error" hidden></p>
+
+            <section id="stats" hidden>
+                <div class="cards">
+                    <div class="card">
+                        <span class="label">Today</span><span id="today" class="big"></span>
+                    </div>
+                    <div class="card">
+                        <span class="label">Last 7 days</span><span id="week" class="big"></span>
+                    </div>
+                    <div class="card">
+                        <span class="label">AI share (7 days)</span><span id="ai" class="big"></span>
+                    </div>
+                </div>
+
+                <h2>Last 7 days</h2>
+                <div id="chart" class="chart"></div>
+                <p class="muted">
+                    <span class="dot human"></span> without AI <span class="dot ai"></span> with AI
+                </p>
+
+                <h2>Categories (7 days)</h2>
+                <table id="categories"></table>
+
+                <h2>Projects (7 days)</h2>
+                <table id="projects"></table>
+            </section>
+
+            <footer class="muted">
+                Tracked with codin. Every span is hash-chained and checked by the server.
+            </footer>
+        </main>
+    </body>
+</html>

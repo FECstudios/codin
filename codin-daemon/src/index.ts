@@ -5,6 +5,7 @@ import { appendSpan } from "./store.js";
 import { pickBackend } from "./window.js";
 import { startServer } from "./server.js";
 import { summarize } from "./summary.js";
+import {  startUploader, uploadStatus } from "./upload.js";
 
 const POLL_MS = 5000;
 const BROWSER_URL_MS = 10 * 60 * 1000;
@@ -81,8 +82,10 @@ startServer(
         if (e.source ==='vscode' && e.project) editor = { project: e.project, time: e.time };
         console.log(`   happening: ${e.source} ${e.type}${e.project ? ' ' + e.project : ''}`);
     },
-    () => ({ ...summarize(new Date(), spans.open), lastSeen }),
+    () => ({ ...summarize(new Date(), spans.open), lastSeen, upload: uploadStatus }),
 );
+
+startUploader();
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, () => {
