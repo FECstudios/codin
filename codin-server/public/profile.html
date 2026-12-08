@@ -25,6 +25,9 @@
                     <div class="card">
                         <span class="label">AI share (7 days)</span><span id="ai" class="big"></span>
                     </div>
+                    <div class="card">
+                        <span class="label">Commits (7 days)</span><span id="commits" class="big"></span>
+                    </div>
                 </div>
 
                 <h2>Last 7 days</h2>
@@ -38,6 +41,12 @@
 
                 <h2>Projects (7 days)</h2>
                 <table id="projects"></table>
+
+                <h2>Commits (7 days)</h2>
+                <table id="commit-table"></table>
+                <p class="muted">
+                    From git log of the projects you worked on: only counts, never messages or file names.
+                </p>
             </section>
 
             <footer class="muted">

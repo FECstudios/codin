@@ -18,6 +18,24 @@ function fillTable(table, totals) {
     }
 }
 
+function fillCommits(table, byProject) {
+    table.replaceChildren();
+    const rows = Object.entries(byProject).sort((a, b) => b[1].commits - a[1].commits);
+    if (rows.length === 0) {
+        table.insertRow().insertCell().textContent = 'no commits yet';
+        return;
+    }
+    for (const [name, c] of rows) {
+        const tr = table.insertRow();
+        tr.insertCell().textContent = name;
+        tr.insertCell().textContent = `${c.commits} commit${c.commits === 1 ? '' : 's'}`;
+        const lines = tr.insertCell();
+        lines.className = 'lines';
+        lines.textContent = `+${c.added} -${c.removed}`;
+    }
+}
+
+
 function drawChart(days) {
     const chart = $('chart');
     chart.replaceChildren();
@@ -25,7 +43,7 @@ function drawChart(days) {
     for (const d of days) {
         const day = document.createElement('div');
         day.className = 'day';
-        day.title = `${d.date}: ${duration(d.seconds)} (AI ${duration(d.aiSeconds)})`;
+        day.title = `${d.date}: ${duration(d.seconds)} (AI ${duration(d.aiSeconds)})` + `, ${d.commits ?? 0} commits`;
 
         const bar = document.createElement('div')
         bar.className = 'bar';
@@ -69,6 +87,9 @@ async function main(params) {
     drawChart(data.days);
     fillTable($('categories'), week.byCategory);
     fillTable($('projects'), week.byProject);
+    const commits = data.commits ?? { total: 0, byProject: {} };
+    $('commits').textContent = String(commits.total);
+    fillCommits($('commit-table'), commits.byProject);
     $('stats').hidden = false;
 }
 

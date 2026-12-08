@@ -1,6 +1,6 @@
 import * as http from 'node:http';
 import { HttpError,send } from './http.js';
-import { deleteAccount, rotateKey, profile, register, uploadSpans } from './routes.js';
+import { deleteAccount, rotateKey, profile, register, uploadSpans, uploadCommits } from './routes.js';
 import { serveFile } from './static.js';
 import { callback, login } from './hcauth.js';
 import { createAccount, linkAccount, logout, me, newKey } from './me.js';
@@ -17,6 +17,7 @@ const server = http.createServer(async (req , res) => {
             return res.end();
         }
         if (req.method === 'GET' && url.pathname === '/healthz') return send(res, 200, { ok: true });
+        if (req.method === 'POST' && url.pathname === '/api/commits') return await uploadCommits(req,res)
         if (req.method === 'POST' && url.pathname === '/api/register') return await register(req,res);
         if (req.method === 'POST' && url.pathname === '/api/spans') return await uploadSpans(req, res);
         if (req.method === 'POST' && url.pathname === '/api/key/rotate') return rotateKey(req, res);

@@ -1,4 +1,4 @@
-import { IncomingMessage, ServerResponse } from 'node:http'
+import { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { newApiKey, sha256, User, userFromRequest } from './auth.js'
 import { db } from './db.js'
 import { HttpError, readJSON, send } from './http.js';
@@ -107,6 +107,63 @@ export async function uploadSpans(req:IncomingMessage, res: ServerResponse): Pro
     }
     send(res,200, { accepted, duplicates});
 }
+const SHA = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
+const MAX_COMMITS = 500;
+const MAX_LINES = 1_000_000;
+
+interface CommitRecord {
+    project: string;
+    sha: string;
+    time: number;
+    files: number;
+    added: number;
+    removed: number;
+}
+
+const isCount = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= MAX_LINES;
+
+function checkCommit(c: CommitRecord): string | undefined {
+    if (typeof c?.project !== 'string') return 'bad project';
+    if (c.project.length < 1 || c.project.length > 100) return 'bad project';
+    if (typeof c.sha !== 'string' || !SHA.test(c.sha)) return 'bad sha';
+    if (!Number.isInteger(c.time) || c.time < 946684800) return 'bad time';
+    if (c.time > Date.now() / 1000 + 60) return 'commit is in the future';
+    if (!isCount(c.files) || !isCount(c.added) || !isCount(c.removed)) return 'bad files/added/removed';
+    return undefined;
+}
+
+export async function uploadCommits(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const user = requireUser(req);
+    rateLimit(`commits:${user.id}`, 60, HOUR);
+
+    const body = await readJSON(req) as { commits?: unknown};
+    if (!Array.isArray(body.commits)) throw new HttpError(400, 'commits must be an array');
+    if (body.commits.length > MAX_COMMITS) {
+        throw new HttpError(400, `at most ${MAX_COMMITS} commits per request`);
+    }
+
+    const insert = db.prepare(`
+            INSERT OR IGNORE INTO commits (user_id, project, sha, time, files, added, removed)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    let accepted = 0;
+    let duplicates = 0;
+
+    db.exec('BEGIN');
+    try {
+        for (const [i, c] of (body.commits as CommitRecord[]).entries()) {
+            const error = checkCommit(c);
+            if (error) throw new HttpError(400, `commit ${i}: ${error}`);
+            const r = insert.run(user.id, c.project, c.sha, c.time, c.files, c.added, c.removed);
+            if (r.changes) accepted++;
+            else duplicates++;
+        }
+        db.exec('COMMIT');
+    } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
+    }
+    send(res, 200, {accepted, duplicates});
+}
 
 export function profile(res: ServerResponse, name: string): void {
     const user = db.prepare('SELECT id, name, created, hc_status FROM users WHERE name = ?').get(name.toLowerCase()) as
@@ -147,9 +204,29 @@ export function profile(res: ServerResponse, name: string): void {
             date: new Date(d * 86400 * 1000).toISOString().slice(0, 10),
             seconds: r?.secs ?? 0,
             aiSeconds: r?.ai ?? 0,
+            commits: 0,
         });
     }
     
+    const commitRows = db.prepare(`
+    SELECT project, time / 86400 AS day, COUNT(*) AS n, SUM(added) AS added, SUM(removed) AS removed
+    FROM commits WGERE user_id = ? AND time >= ?
+    GROUP BY project, day`).all(user.id, weekStart) as
+    { project: string; day: number; n: number; added: number; removed: number}[]
+const commits = { total: 0, added: 0, removed: 0,
+    byProject: {} as Record<string, { commits: number; added: number; removed: number}>}
+for (const r of commitRows) {
+    const p = (commits.byProject[r.project] ??= { commits: 0, added: 0, removed: 0})
+    p.commits += r.n;
+    p.added += r.added;
+    p.removed += r.removed;
+    commits.total += r.n;
+    commits.added += r.added;
+    commits.removed += r.removed;
+    const day = days[r.day - weekStart / 86400];
+    if (day) day.commits += r.n;
+    }
+
     send(res, 200, {
         name: user.name,
         since: new Date(user.created * 1000).toISOString().slice(0, 10),
@@ -157,8 +234,11 @@ export function profile(res: ServerResponse, name: string): void {
         today: totals(todayStart),
         last7days: totals(weekStart),
         days,
+        commits,
     });
 }
+
+
 
 export function rotateKey(req: IncomingMessage, res: ServerResponse): void {
     const user = requireUser(req);
@@ -177,9 +257,10 @@ export async function deleteAccount(req: IncomingMessage, res: ServerResponse): 
     db.exec('BEGIN');
     try {
         const spans = db.prepare('DELETE FROM spans WHERE user_id = ?').run(user.id);
+        const commits = db.prepare('DELETE FROM commits WHERE user_id = ?').run(user.id);
         db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
         db.exec('COMMIT');
-        send(res, 200, {deleted: user.name, spans: Number(spans.changes)});
+        send(res, 200, {deleted: user.name, spans: Number(spans.changes), commits: Number(commits.changes)});
     } catch (err) {
         db.exec('ROLLBACK');
         throw err;

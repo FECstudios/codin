@@ -46,3 +46,20 @@ db.exec(`
             expires         INTEGER NOT NULL
         );
     `)
+
+db.exec(`
+    CREATE TABLE IF NOT EXISTS commits (
+    id          INTEGER PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    project     TEXT NOT NULL,
+    sha         TEXT NOT NULL,
+    time        INTEGER NOT NULL,   -- seconds
+    files       INTEGER NOT NULL,
+    added       INTEGER NOT NULL,
+    removed     INTEGER NOT NULL,
+    UNIQUE (users_id, sha)
+    );
+    CREATE INDEX IF NOT EXISTS commits_user_time ON commits (user_id, time)
+    `)
+
+    
