@@ -28,3 +28,21 @@ db.exec(`
 
     CREATE INDEX IF NOT EXISTS spans_user_start ON spans (user_id, start);
     `)
+
+const columns = db.prepare('PRAGMA table_info(users)').all() as { name: string }[];
+if (!columns.some((c) => c.name === 'hc_id')) {
+    db.exec(`
+        ALTER TABLE users ADD COLUMN hc_id TEXT;
+        ALTER TABLE users ADD COLUMN hc_status TEXT;
+        CREATE UNIQUE INDEX users_hc_id ON users (hc_id);
+        `)
+}
+
+db.exec(`
+        CREATE TABLE IF NOT EXISTS sessions (
+            token_hash      TEXT PRIMARY KEY,
+            hc_id           TEXT NOT NULL,
+            hc_status       TEXT NOT NULL,
+            expires         INTEGER NOT NULL
+        );
+    `)

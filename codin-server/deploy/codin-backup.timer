@@ -1,0 +1,9 @@
+# /etc/systemd/system/codin-backup.timer
+[Unit]
+Description=codin database backup every night
+[Timer]
+OnCalendar=*-*-* 03:30:00
+# if the server was off at 03:30, run it at the next boot
+Persistent=true
+[Install]
+WantedBy=timers.target

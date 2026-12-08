@@ -1,0 +1,36 @@
+# /etc/systemd/system/codin-server.service
+[Unit]
+Description=codin server
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=codin
+Group=codin
+WorkingDirectory=/opt/codin/codin-server
+# secrets: HC_CLIENT_ID, HC_CLIENT_SECRET, PUBLIC_URL (root-only file, see codin.env.example)
+EnvironmentFile=/etc/codin/codin.env
+Environment=CODIN_DB=/var/lib/codin/codin.db
+Environment=HOST=127.0.0.1
+Environment=PORT=8080
+Environment=TRUST_PROXY=1
+ExecStart=/usr/local/bin/node out/index.js
+Restart=on-failure
+RestartSec=5
+# creates /var/lib/codin, owned by the codin user: the only folder it may write to
+StateDirectory=codin
+StateDirectoryMode=0700
+# hardening: if someone ever breaks into the server process, they get very little
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+[Install]
+WantedBy=multi-user.target

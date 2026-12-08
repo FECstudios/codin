@@ -1,7 +1,8 @@
 import { IncomingMessage, ServerResponse } from 'node:http'
-import { newApiKey, sha256, userFromRequest } from './auth.js'
+import { newApiKey, sha256, User, userFromRequest } from './auth.js'
 import { db } from './db.js'
 import { HttpError, readJSON, send } from './http.js';
+import { clientIp, rateLimit } from './limit.js';
 
 const NAME = /^[a-z0-9_-]{3,32}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -9,8 +10,21 @@ const GENESIS = '0'.repeat(64);
 const CATEGORIES = ['code', 'docs', 'ai', 'testing', 'other'];
 const MAX_SPAN_S = 12 * 60 * 60;
 const OVERLAP_SLACK_S = 5;
+const HOUR = 60 * 60 * 1000
+const ALLOW_REGISTER = process.env.ALLOW_REGISTER === '1';
+
+function requireUser(req: IncomingMessage): User {
+    const user = userFromRequest(req);
+    if (!user) {
+        rateLimit(`badkey:${clientIp(req)}`, 20, HOUR)
+        throw new HttpError(401, 'missing or wrong API key');
+    }
+    return user;
+}
 
 export async function register(req:IncomingMessage, res: ServerResponse): Promise<void>  {
+    if (!ALLOW_REGISTER) throw new HttpError(403, 'registration is closed: log in with Hack Club at /me')
+    rateLimit(`register:${clientIp(req)}`, 5, HOUR)
     const body = await readJSON(req) as { name?: unknown };
     const name = typeof body.name === 'string' ? body.name.toLowerCase() : '';
     if (!NAME.test(name)) throw new HttpError(400, 'name: 3-32 chars, a-z 0-9 _-');
@@ -54,8 +68,8 @@ function checkSpan(s: SpanRecord, lastHash: string | null, lastEnd: number | nul
 }
 
 export async function uploadSpans(req:IncomingMessage, res: ServerResponse): Promise<void> {
-    const user = userFromRequest(req);
-    if (!user) throw new HttpError(401, 'missing or wrong API key');
+    const user = requireUser(req)
+    
 
     const body = await readJSON(req) as { spans?: unknown };
     if (!Array.isArray(body.spans)) throw new HttpError(400, 'spans must be an array')
@@ -95,8 +109,8 @@ export async function uploadSpans(req:IncomingMessage, res: ServerResponse): Pro
 }
 
 export function profile(res: ServerResponse, name: string): void {
-    const user = db.prepare('SELECT id, name, created FROM users WHERE name = ?').get(name.toLowerCase()) as
-        { id: number; name: string; created: number } | undefined;
+    const user = db.prepare('SELECT id, name, created, hc_status FROM users WHERE name = ?').get(name.toLowerCase()) as
+        { id: number; name: string; created: number; hc_status: string | null } | undefined;
     if(!user) throw new HttpError(404, 'no such user');
 
     const now = Math.floor(Date.now() / 1000);
@@ -139,8 +153,35 @@ export function profile(res: ServerResponse, name: string): void {
     send(res, 200, {
         name: user.name,
         since: new Date(user.created * 1000).toISOString().slice(0, 10),
+        verified: user.hc_status === 'verified',
         today: totals(todayStart),
         last7days: totals(weekStart),
         days,
     });
+}
+
+export function rotateKey(req: IncomingMessage, res: ServerResponse): void {
+    const user = requireUser(req);
+    rateLimit(`rotate:${user.id}`, 5, HOUR)
+    const apiKey = newApiKey();
+    db.prepare('UPDATE users SET key_hash = ? WHERE id = ?').run(sha256(apiKey), user.id);
+    send(res, 200, { name: user.name, apiKey });
+}
+
+export async function deleteAccount(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const user = requireUser(req);
+    const body = await readJSON(req) as { confirm?: unknown };
+    if (body.confirm !== user.name) {
+        throw new HttpError(400, `send {"confirm": "${user.name}"} to delete`)
+    }
+    db.exec('BEGIN');
+    try {
+        const spans = db.prepare('DELETE FROM spans WHERE user_id = ?').run(user.id);
+        db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
+        db.exec('COMMIT');
+        send(res, 200, {deleted: user.name, spans: Number(spans.changes)});
+    } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
+    }
 }

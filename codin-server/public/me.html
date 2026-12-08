@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>codin - my account</title>
+    <link rel="stylesheet" href="/static/profile.css">
+    <script src="/static/me.js" defer></script>
+</head>
+<body>
+    <main>
+        <h1>codin</h1>
+        <p id="error" class="error" hidden></p>
+
+        <section id="out" hidden>
+            <p>Log in with your Hack Club account to get an API key for the codin daemon.</p>
+            <a href="/auth/login" class="button">Log in with Hack Club</a>
+        </section>
+
+        <section id="new" hidden>
+            <form id="create">
+                <p>Pick a name for your public page <span class="muted">(/u/&lt;name&gt;)</span></p>
+                <input id="newName" placeholder="name" required> <button>Create</button>
+            </form>
+            <form id="link">
+                <p>Already registered with <code>npm run register</code>? Paste the key from
+                    <code>~/.codin/config.json</code>:</p>
+                <input id="oldKey" placeholder="codin_..." required> <button>Link</button>
+            </form>
+        </section>
+
+        <section id="in" hidden>
+            <p>Logged in as <a id="profileLink"></a>. Hack Club status: <b id="status"></b></p>
+            <button id="newKey">New API key</button>
+            <button id="logout">Log out</button>
+        </section>
+
+        <div id="keyBox" class="box" hidden>
+            <p><b>Your API key.</b> It is shown only once.
+                Put it into <code>~/.codin/config.json</code>:</p>
+            <pre><code id="config"></code></pre>
+        </div>
+    </main>
+</body>
+</html>

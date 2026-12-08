@@ -1,0 +1,15 @@
+# /etc/systemd/system/codin-backup.service (started by codin-backup.timer)
+[Unit]
+Description=codin database backup
+[Service]
+Type=oneshot
+User=codin
+Group=codin
+WorkingDirectory=/opt/codin/codin-server
+Environment=CODIN_DB=/var/lib/codin/codin.db
+ExecStart=/usr/local/bin/node out/backup.js /var/lib/codin/backups
+StateDirectory=codin
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

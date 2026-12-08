@@ -1,0 +1,9 @@
+# /etc/caddy/Caddyfile: put your own domain on the first line.
+# Caddy gets the HTTPS certificate from Let's Encrypt by itself and renews it.
+codin.example.com {
+    encode zstd gzip
+    # browsers: only ever use https for this site (1 year)
+    header Strict-Transport-Security "max-age=31536000"
+    # codin-server listens on 127.0.0.1 only: Caddy is the only way in
+    reverse_proxy 127.0.0.1:8080
+}

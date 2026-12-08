@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 
 function duration(seconds) {
     const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600))
+    const m = Math.floor((seconds % 3600) / 60)
     if (h === 0) return `${m} min`;
     return `${h} h ${m} min`;
 }
@@ -32,7 +32,7 @@ function drawChart(days) {
 
         const ai = document.createElement('div');
         ai.className = 'ai';
-        ai.style.height = `${(d.ai.seconds / max) * 100}%`
+        ai.style.height = `${(d.aiSeconds / max) * 100}%`
         const human = document.createElement('div');
         human.className = 'human';
         human.style.height = `${((d.seconds - d.aiSeconds) / max) * 100}%`
@@ -59,6 +59,7 @@ async function main(params) {
     }
     $('name').textContent = data.name;
     $('since').textContent = `tracking since ${data.since}`;
+    $('badge').hidden = !data.verified;
     $('today').textContent = duration(data.today.totalSeconds);
     $('week').textContent = duration(data.last7days.totalSeconds);
     const week = data.last7days;
@@ -71,7 +72,7 @@ async function main(params) {
     $('stats').hidden = false;
 }
 
-main.catch((err) => {
+main().catch((err) => {
     $('error').textContent = ` could not load: ${err.message}`;
     $('error').hidden = false;
 })

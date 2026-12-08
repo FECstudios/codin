@@ -8,7 +8,9 @@ const PUBLIC = path.join(import.meta.dirname, '..', 'public');
 const FILES: Record<string, string> = {
     'profile.html': 'text/html; charset=utf-8',
     'profile.css': 'text/css; charset=utf-8',
-    'profile.js':  'text/javascript; charset=utf-8'
+    'profile.js':  'text/javascript; charset=utf-8',
+    'me.html':      'text/html; charset=utf-8',
+    'me.js': 'text/javascript; charset=utf-8',
 };
 
 export function serveFile(res: ServerResponse, name: string): void {
