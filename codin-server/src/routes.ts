@@ -50,6 +50,7 @@ interface SpanRecord {
 }
 
 function checkSpan(s: SpanRecord, lastHash: string | null, lastEnd: number | null): string | undefined {
+    if (typeof s !== 'object' || s === null) return 'span must be an object';
     if (!Number.isInteger(s.start) || !Number.isInteger(s.end)) return 'start/end must be whole seconds';
     if (s.end <= s.start) return 'end must be after starts';
     if (s.end - s.start > MAX_SPAN_S) return 'span longer than 12 h';

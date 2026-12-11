@@ -65,4 +65,4 @@ function shutdown(signal: string): void {
     setTimeout(() => process.exit(1), 10_000).unref();
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGNINT'))
+process.on('SIGINT', () => shutdown('SIGINT'))
