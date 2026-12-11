@@ -210,7 +210,7 @@ export function profile(res: ServerResponse, name: string): void {
     
     const commitRows = db.prepare(`
     SELECT project, time / 86400 AS day, COUNT(*) AS n, SUM(added) AS added, SUM(removed) AS removed
-    FROM commits WGERE user_id = ? AND time >= ?
+    FROM commits WHERE user_id = ? AND time >= ?
     GROUP BY project, day`).all(user.id, weekStart) as
     { project: string; day: number; n: number; added: number; removed: number}[]
 const commits = { total: 0, added: 0, removed: 0,

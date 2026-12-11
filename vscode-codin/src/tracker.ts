@@ -112,7 +112,7 @@ export class Tracker implements vscode.Disposable {
             const busy = [ 'debugging', 'building', 'testing' ].includes(this.category());
             const idleFor = Date.now() - Math.max(this.lastEditor, this.lastShell);
             if (busy && idleFor < BUSY_IDLE_MS) this.schedule(false);
-        })
+        }, PULSE_MS);
     }
 
     stop(): void {

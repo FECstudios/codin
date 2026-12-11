@@ -12,7 +12,7 @@ setInterval(() => {
     if (!active || document.hidden) return;
     active = false;
     try {
-        chrome.running.sendMessage({ type: 'active' }).catch(() => {});
+        chrome.runtime.sendMessage({ type: 'active' }).catch(() => {});
     } catch {
         // uh oh
     }

@@ -57,7 +57,7 @@ db.exec(`
     files       INTEGER NOT NULL,
     added       INTEGER NOT NULL,
     removed     INTEGER NOT NULL,
-    UNIQUE (users_id, sha)
+    UNIQUE (user_id, sha)
     );
     CREATE INDEX IF NOT EXISTS commits_user_time ON commits (user_id, time)
     `)
