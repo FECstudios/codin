@@ -6,7 +6,7 @@ import { Config, loadConfig } from './config.js'
 const EVERY_MS = 5 * 60 * 1000
 const MAX_WAIT_MS = 60 * 60 * 1000;
 const BATCH = 500;
-const STATE_FILE = path.join(DIR, 'upload-state.json');
+export const STATE_FILE = path.join(DIR, 'upload-state.json');
 const DAY_FILE = /^daemon-\d{4}-\d{2}-\d{2}\.jsonl$/;
 
 interface State {

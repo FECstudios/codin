@@ -5,6 +5,7 @@ import { DIR } from './store.js'
 export interface Config {
     server: string;
     apiKey: string;
+    name?: string;
 }
 
 export const CONFIG_FILE = path.join(DIR, 'config.json')

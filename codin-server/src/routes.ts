@@ -239,6 +239,10 @@ for (const r of commitRows) {
     });
 }
 
+export function whoami(req: IncomingMessage, res: ServerResponse): void {
+    const user = requireUser(req)
+    send(res, 200, { name: user.name })
+}
 
 
 export function rotateKey(req: IncomingMessage, res: ServerResponse): void {

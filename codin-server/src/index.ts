@@ -1,6 +1,6 @@
 import * as http from 'node:http';
 import { HttpError,send } from './http.js';
-import { deleteAccount, rotateKey, profile, register, uploadSpans, uploadCommits } from './routes.js';
+import { deleteAccount, rotateKey, profile, register, uploadSpans, uploadCommits, whoami } from './routes.js';
 import { serveFile } from './static.js';
 import { callback, login } from './hcauth.js';
 import { createAccount, linkAccount, logout, me, newKey } from './me.js';
@@ -22,7 +22,7 @@ const server = http.createServer(async (req , res) => {
         if (req.method === 'POST' && url.pathname === '/api/spans') return await uploadSpans(req, res);
         if (req.method === 'POST' && url.pathname === '/api/key/rotate') return rotateKey(req, res);
         if (req.method === 'DELETE' && url.pathname === '/api/account') return await deleteAccount(req, res)
-        
+        if (req.method === 'GET' && url.pathname === '/api/whoami') return whoami(req, res)
         if (req.method === 'GET' && url.pathname === '/auth/login') return login(res);
         if (req.method === 'GET' && url.pathname === '/auth/callback') {
             return await callback(req, res, url);
