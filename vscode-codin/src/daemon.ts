@@ -5,12 +5,12 @@ const MIN_GAP_MS = 10 * 1000;
 
 let lastSent = 0;
 
-export function notifyDeamon(type: string, project?: string): void {
+export function notifyDeamon(type: string, project?: string, repo?: string): void {
     const now = Date.now();
     if (now - lastSent < MIN_GAP_MS) return;
     lastSent = now;
 
-    const body = JSON.stringify({ source: 'vscode', type, project });
+    const body = JSON.stringify({ source: 'vscode', type, project, repo });
     const req = http.request({
         ...DAEMON,
         method: 'POST',

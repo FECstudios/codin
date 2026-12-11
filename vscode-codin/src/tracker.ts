@@ -130,7 +130,7 @@ export class Tracker implements vscode.Disposable {
         const doc = vscode.window.activeTextEditor?.document;
         if (!doc || !TRACKED.includes(doc.uri.scheme)) return;
         const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
-        notifyDeamon('active', folder?.name ?? vscode.workspace.name);
+        notifyDeamon('active', folder?.name ?? vscode.workspace.name, localPath(folder));
     }
 
     private onChange(e: vscode.TextDocumentChangeEvent): void {
@@ -141,7 +141,7 @@ export class Tracker implements vscode.Disposable {
         if(TRACKED.includes(e.document.uri.scheme) && e.contentChanges.length > 0) {
             const folder = vscode.workspace.getWorkspaceFolder(e.document.uri);
             const project = folder?.name ?? vscode.workspace.name;
-            notifyDeamon(kind === 'ai' ? 'ai-edit' : 'edit', project);
+            notifyDeamon(kind === 'ai' ? 'ai-edit' : 'edit', project, localPath(folder));
         }
         
         if(TRACKED.includes(e.document.uri.scheme)) {
@@ -242,4 +242,8 @@ function classifyCommand(cmd: string): Category {
 
 function isTestTask(task: vscode.Task): boolean {
     return task.group?.id === vscode.TaskGroup.Test.id || /test/i.test(task.name)
+}
+
+function localPath(folder?: vscode.WorkspaceFolder): string | undefined {
+    return folder?.uri.scheme === 'file' ? folder.uri.fsPath : undefined;
 }

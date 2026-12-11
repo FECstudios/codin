@@ -6,6 +6,7 @@ import { pickBackend } from "./window.js";
 import { startServer } from "./server.js";
 import { summarize } from "./summary.js";
 import {  startUploader, uploadStatus } from "./upload.js";
+import { addRepo, startCommitUploader } from "./commits.js";
 
 const POLL_MS = 5000;
 const BROWSER_URL_MS = 10 * 60 * 1000;
@@ -80,12 +81,14 @@ startServer(
         lastActive = e.time
         if (e.source === 'browser' && e.url) browser = {url: e.url, time: e.time};
         if (e.source ==='vscode' && e.project) editor = { project: e.project, time: e.time };
+        if (e.source === 'vscode' && e.repo) addRepo(e.repo);
         console.log(`   happening: ${e.source} ${e.type}${e.project ? ' ' + e.project : ''}`);
     },
     () => ({ ...summarize(new Date(), spans.open), lastSeen, upload: uploadStatus }),
 );
 
 startUploader();
+startCommitUploader();
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, () => {

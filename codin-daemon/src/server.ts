@@ -9,6 +9,7 @@ export interface ActivityEvent {
     time: number;
     url?: string;
     project?: string;
+    repo?: string;
 }
 
 export function startServer(
@@ -38,7 +39,7 @@ export function startServer(
                 if (typeof e.source !== 'string' || typeof e.type !== 'string') {
                     return send(400, {error: 'source and type required'});
                 }
-                onEvent({ source: e.source, type: e.type, time: Date.now(), url: e.url, project: e.project });
+                onEvent({ source: e.source, type: e.type, time: Date.now(), url: e.url, project: e.project, repo: typeof e.repo === 'string' ? e.repo: undefined, });
                 send(204);
             } catch {
                 send(400, { error: 'bad json'});
