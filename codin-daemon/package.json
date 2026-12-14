@@ -8,7 +8,9 @@
         "build": "tsc",
         "start": "tsc && node out/index.js",
         "verify": "tsc && node out/verify.js",
-        "register": "tsc && node out/register.js"
+        "register": "tsc && node out/register.js",
+        "login": "tsc && node out/login.js",
+        "status": "tsc && node out/status.js"
     },
     "devDependencies": {
         "@types/node": "^26.6.10",
