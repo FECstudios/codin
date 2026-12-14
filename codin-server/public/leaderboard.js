@@ -37,7 +37,7 @@ async function main(params) {
 
     $('since').textContent = `since ${data.since}`;
     const table = $('board');
-    if (data.users.lenght === 0) table.insertRow().insertCell().textContent = 'nobody yet'
+    if (data.users.length === 0) table.insertRow().insertCell().textContent = 'nobody yet'
     for (const u of data.users) addRow(table, u)
 }
 

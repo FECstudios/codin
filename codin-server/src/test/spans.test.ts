@@ -32,6 +32,10 @@ test('overlapping spans are refused', () => {
 })
 
 test('spans in the future are refused', () => {
+    assert.equal(checkSpan(span({ end: now + 3600 }), null, null), 'span is in the future');
+})
+
+test('spans longer than 12 h are refused', () => {
     assert.equal(checkSpan(span({ start: now - 13 * 3600 }), null, null), 'span longer than 12 h');
 })
 

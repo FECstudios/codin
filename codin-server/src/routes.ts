@@ -113,7 +113,8 @@ export async function uploadSpans(req:IncomingMessage, res: ServerResponse): Pro
         }   
         if(accepted > 0) {
             db.prepare(`
-                INSERT INTO devices (user_id, device, last_hash = excluded.last_end`)
+                INSERT INTO devices (user_id, device, last_hash, last_end) VALUES (?, ?, ?, ?)
+                ON CONFLICT (user_id, device) DO UPDATE SET last_hash = excluded.last_hash, last_end = excluded.last_end`)
                 .run(user.id, device, lastHash, lastEnd)
         }
         db.exec('COMMIT');
