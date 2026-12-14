@@ -12,6 +12,7 @@ const MAX_SPAN_S = 12 * 60 * 60;
 const OVERLAP_SLACK_S = 5;
 const HOUR = 60 * 60 * 1000
 const ALLOW_REGISTER = process.env.ALLOW_REGISTER === '1';
+const DEVICE = /^[a-z0-9-]{1,64}$/;
 
 function requireUser(req: IncomingMessage): User {
     const user = userFromRequest(req);
@@ -38,7 +39,7 @@ export async function register(req:IncomingMessage, res: ServerResponse): Promis
     send(res, 201, { name, apiKey })
 }
 
-interface SpanRecord {
+export interface SpanRecord {
     start: number;
     end: number;
     category: string;
@@ -49,7 +50,7 @@ interface SpanRecord {
     hash: string;
 }
 
-function checkSpan(s: SpanRecord, lastHash: string | null, lastEnd: number | null): string | undefined {
+export function checkSpan(s: SpanRecord, lastHash: string | null, lastEnd: number | null): string | undefined {
     if (typeof s !== 'object' || s === null) return 'span must be an object';
     if (!Number.isInteger(s.start) || !Number.isInteger(s.end)) return 'start/end must be whole seconds';
     if (s.end <= s.start) return 'end must be after starts';
@@ -72,11 +73,18 @@ export async function uploadSpans(req:IncomingMessage, res: ServerResponse): Pro
     const user = requireUser(req)
     
 
-    const body = await readJSON(req) as { spans?: unknown };
+    const body = await readJSON(req) as { spans?: unknown; device?: unknown };
     if (!Array.isArray(body.spans)) throw new HttpError(400, 'spans must be an array')
     
-    let lastHash = user.last_hash;
-    let lastEnd =  user.last_end;
+    const device = body.device ?? 'default';
+
+    if(typeof device !== 'string' || !DEVICE.test(device)) throw new HttpError(400, 'bad device');
+
+    const known = db.prepare('SELECT last_hash, last_end FROM devices WHERE user_id = ? AND device = ?')
+        .get(user.id, device) as { last_hash: string; last_end: number} | undefined;
+
+    let lastHash = known?.last_hash ?? null;
+    let lastEnd = known?.last_end ?? null;
     let accepted = 0;
     let duplicates = 0;
 
@@ -92,6 +100,9 @@ export async function uploadSpans(req:IncomingMessage, res: ServerResponse): Pro
                 duplicates++;
                 continue;
             }
+            if (!known && accepted === 0 && typeof s?.prev === 'string' && exists.get(user.id, s.prev)) {
+                lastHash = s.prev;
+            }
             const error = checkSpan(s, lastHash, lastEnd);
             if (error) throw new HttpError(400, `span ${i}: ${error}`);
 
@@ -100,7 +111,11 @@ export async function uploadSpans(req:IncomingMessage, res: ServerResponse): Pro
             lastEnd = s.end;
             accepted++;
         }   
-        db.prepare('UPDATE users SET last_hash = ?, last_end = ? WHERE id = ?').run(lastHash, lastEnd, user.id);
+        if(accepted > 0) {
+            db.prepare(`
+                INSERT INTO devices (user_id, device, last_hash = excluded.last_end`)
+                .run(user.id, device, lastHash, lastEnd)
+        }
         db.exec('COMMIT');
     } catch (err) {
         db.exec('ROLLBACK');
@@ -239,6 +254,32 @@ for (const r of commitRows) {
     });
 }
 
+export function leaderboard(res: ServerResponse): void {
+    const now = Math.floor(Date.now() / 1000);
+    const since = now - (now % 86400) - 6 * 86400;
+
+    const rows = db.prepare(`
+        SELECT u.name, u.hc_status, SUM(s.end - s.start) AS secs,
+            SUM(CASE WHEN s.category = 'ai' THEN s.end - s.start ELSE 0 END) AS ai
+        FROM spans s JOIN users u ON u.id = s.user_id
+        WHERE s.start >= ?
+        GROUP BY u.id
+        ORDER BY secs DESC
+        LIMIT 50`).all(since) as { name: string; hc_status: string | null; secs: number; ai: number;}[];
+
+    send(res, 200, {
+        since: new Date(since * 1000).toISOString().slice(0, 10),
+        users: rows.map((r, i) => ({
+            rank: i+1,
+            name: r.name,
+            verified: r.hc_status === 'verified',
+            seconds: r.secs,
+            aiSeconds: r.ai,
+        }))
+    })
+    }
+
+    
 export function whoami(req: IncomingMessage, res: ServerResponse): void {
     const user = requireUser(req)
     send(res, 200, { name: user.name })
@@ -263,6 +304,7 @@ export async function deleteAccount(req: IncomingMessage, res: ServerResponse): 
     try {
         const spans = db.prepare('DELETE FROM spans WHERE user_id = ?').run(user.id);
         const commits = db.prepare('DELETE FROM commits WHERE user_id = ?').run(user.id);
+        db.prepare('DELETE FROM devices WHERE user_id = ?').run(user.id)
         db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
         db.exec('COMMIT');
         send(res, 200, {deleted: user.name, spans: Number(spans.changes), commits: Number(commits.changes)});

@@ -7,7 +7,8 @@
     "scripts": {
         "build": "tsc",
         "start": "tsc && node --env-file-if-exists=.env out/index.js",
-        "backup": "tsc && node out/backup.js"
+        "backup": "tsc && node out/backup.js",
+        "test": "tsc && node --env-file=test.env --test out/test/*.test.js"
     },
     "devDependencies": {
         "@types/node": "^26.6.11",

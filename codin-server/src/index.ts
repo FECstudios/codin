@@ -1,6 +1,6 @@
 import * as http from 'node:http';
 import { HttpError,send } from './http.js';
-import { deleteAccount, rotateKey, profile, register, uploadSpans, uploadCommits, whoami } from './routes.js';
+import { deleteAccount, rotateKey, profile, register, uploadSpans, uploadCommits, whoami, leaderboard } from './routes.js';
 import { serveFile } from './static.js';
 import { callback, login } from './hcauth.js';
 import { createAccount, linkAccount, logout, me, newKey } from './me.js';
@@ -27,6 +27,8 @@ const server = http.createServer(async (req , res) => {
         if (req.method === 'GET' && url.pathname === '/auth/callback') {
             return await callback(req, res, url);
         }
+        if (req.method === 'GET' && url.pathname === '/api/leaderboard') return leaderboard(res);
+        if (req.method === 'GET' && url.pathname === '/leaderboard') return serveFile(res, 'leaderboard.html')
         if (req.method === 'POST' && url.pathname === '/auth/logout') return logout(req,res);
         if (req.method === 'GET' && url.pathname === '/me') return serveFile(res, "me.html");
         if (req.method === 'GET' && url.pathname === '/api/me') return me(req,res);

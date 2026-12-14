@@ -10,7 +10,8 @@
         "verify": "tsc && node out/verify.js",
         "register": "tsc && node out/register.js",
         "login": "tsc && node out/login.js",
-        "status": "tsc && node out/status.js"
+        "status": "tsc && node out/status.js",
+        "test": "tsc && node --test out/test/*test.js"
     },
     "devDependencies": {
         "@types/node": "^26.6.10",

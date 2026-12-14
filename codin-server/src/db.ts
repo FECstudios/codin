@@ -62,4 +62,11 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS commits_user_time ON commits (user_id, time)
     `)
 
-    
+db.exec(`
+    CREATE TABLE IF NOT EXISTS devices (
+    user_id         INTEGER NOT NULL REFERENCES users(id),
+    device          TEXT NOT NULL,
+    last_hash       TEXT NOT NULL,
+    last_end        INTEGER NOT NULL,
+    PRIMARY KEY (user_id, device)
+    )`)

@@ -51,3 +51,5 @@ background: #ec3750; color: #fff; text-decoration: none; display: inline-block;
 }
 code { word-break: break-all; }
 td.lines { width: 110px; color: var(--muted); }
+td.rank { width: 48px; color: var(--muted); }
+a { color: inherit; }

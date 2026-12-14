@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { DIR } from './store.js'
 import { Config, loadConfig } from './config.js'
+import { deviceId } from './device.js';
 
 const EVERY_MS = 5 * 60 * 1000
 const MAX_WAIT_MS = 60 * 60 * 1000;
@@ -73,7 +74,7 @@ export async function uploadOnce(config:Config): Promise<number> {
     const res = await fetch(new URL('/api/spans', config.server), {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}`},
-        body: JSON.stringify({spans: batch.map((p) => p.record)}),
+        body: JSON.stringify({device: deviceId(), spans: batch.map((p) => p.record)}),
         signal: AbortSignal.timeout(30_000),
     })
     const body = await res.json().catch(() => ({})) as { accepted?: number; error?: string};

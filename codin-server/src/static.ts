@@ -11,6 +11,8 @@ const FILES: Record<string, string> = {
     'profile.js':  'text/javascript; charset=utf-8',
     'me.html':      'text/html; charset=utf-8',
     'me.js': 'text/javascript; charset=utf-8',
+    'leaderboard.html': 'text/html; charset=utf-8',
+    'leaderboard.js': 'text/javascript; charset=utf-8',
 };
 
 export function serveFile(res: ServerResponse, name: string): void {
