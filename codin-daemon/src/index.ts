@@ -7,6 +7,10 @@ import { startServer } from "./server.js";
 import { summarize } from "./summary.js";
 import {  startUploader, uploadStatus } from "./upload.js";
 import { addRepo, startCommitUploader } from "./commits.js";
+import { logToFile } from "./log.js";
+
+
+if(process.argv.includes('--background')) logToFile();
 
 const POLL_MS = 5000;
 const BROWSER_URL_MS = 10 * 60 * 1000;

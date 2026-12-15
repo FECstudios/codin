@@ -50,7 +50,14 @@ export function startServer(
         send(404, {error: 'not found'});
     })
 
-    server.on('error', (err) => console.error('server issue: ', err.message));
+    server.on('error', (err: NodeJS.ErrnoException) => {
+        if(err.code === 'EADDRINUSE') {
+            console.error('another codin deamon is already running, this one stops');
+            process.exit(0);
+        }
+        console.error('server issue: ', err.message)
+    });
+    
     server.listen(PORT, '127.0.0.1', () => console.log(`server: http://127.0.0.1:${PORT}`));
     return server;
 }
