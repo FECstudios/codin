@@ -67,7 +67,8 @@ async function main(params) {
     const name = location.pathname.split('/').filter(Boolean)[1];
     document.title = `${name} - codin`;
 
-    const res = await fetch(`/api/users/${encodeURIComponent(name)}`)
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const res = await fetch(`/api/users/${encodeURIComponent(name)}?tz=${encodeURIComponent(tz)}`)
     const data = await res.json();
     if (!res.ok) {
         $('name').textContent = name;

@@ -31,7 +31,8 @@ function addRow(table, u) {
 }
 
 async function main(params) {
-    const res = await fetch('/api/leaderboard');
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const res = await fetch(`/api/leaderboard?tz=${encodeURIComponent(tz)}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error ?? `error ${res.status}`);
 

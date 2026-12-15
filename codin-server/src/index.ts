@@ -27,7 +27,7 @@ const server = http.createServer(async (req , res) => {
         if (req.method === 'GET' && url.pathname === '/auth/callback') {
             return await callback(req, res, url);
         }
-        if (req.method === 'GET' && url.pathname === '/api/leaderboard') return leaderboard(res);
+        if (req.method === 'GET' && url.pathname === '/api/leaderboard') return leaderboard(res, url.searchParams.get('tz'));
         if (req.method === 'GET' && url.pathname === '/leaderboard') return serveFile(res, 'leaderboard.html')
         if (req.method === 'POST' && url.pathname === '/auth/logout') return logout(req,res);
         if (req.method === 'GET' && url.pathname === '/me') return serveFile(res, "me.html");
@@ -39,7 +39,7 @@ const server = http.createServer(async (req , res) => {
         if (req.method === 'POST' && url.pathname === '/api/me/key') return newKey(req,res);
         
         const user = /^\/api\/users\/([a-z0-9_-]+)$/i.exec(url.pathname);
-        if (req.method === 'GET' && user) return profile(res, user[1]);
+        if (req.method === 'GET' && user) return profile(res, user[1], url.searchParams.get('tz'));
 
         if (req.method === 'GET' && /^\/u\/[a-z0-9_-]+\/?$/i.test(url.pathname)) {
             return serveFile(res, 'profile.html')

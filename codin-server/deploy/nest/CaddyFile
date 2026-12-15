@@ -1,0 +1,5 @@
+# in ~/Caddyfile on nest: keep the first line and the bind line nest gave you,
+# replace the rest of your site block with the lines below. PORT = your codin port.
+encode zstd gzip
+header Strict-Transport-Security "max-age=31536000"
+reverse_proxy 127.0.0.1:PORT

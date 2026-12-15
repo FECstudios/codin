@@ -1,0 +1,8 @@
+# ~/.config/systemd/user/codin-backup.timer
+[Unit]
+Description=codin database backup every night
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+[Install]
+WantedBy=timers.target

@@ -182,13 +182,29 @@ export async function uploadCommits(req: IncomingMessage, res: ServerResponse): 
     send(res, 200, {accepted, duplicates});
 }
 
-export function profile(res: ServerResponse, name: string): void {
+export function tzOffset(tz: string | null, at = Date.now()): number {
+    let parts;
+    try {
+        parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: tz ?? 'UTC', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',}).formatToParts(at);
+    } catch {
+        return 0;
+    }
+    const p = Object.fromEntries(parts.map((x) => [x.type, Number(x.value)]));
+    return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - at) / 60000) * 60;
+}
+
+function midnight(now: number, off: number): number {
+    return now - ((now + off) % 86400);
+}
+export function profile(res: ServerResponse, name: string, tz: string | null): void {
     const user = db.prepare('SELECT id, name, created, hc_status FROM users WHERE name = ?').get(name.toLowerCase()) as
         { id: number; name: string; created: number; hc_status: string | null } | undefined;
     if(!user) throw new HttpError(404, 'no such user');
 
     const now = Math.floor(Date.now() / 1000);
-    const todayStart = now - (now % 86400); //midnight utc
+    const off = tzOffset(tz);
+    const todayStart = midnight(now, off)
     const weekStart = todayStart - 6 * 86400;
 
     const totals = (from: number) => {
@@ -210,12 +226,13 @@ export function profile(res: ServerResponse, name: string): void {
     };
 
     const rows = db.prepare(`
-        SELECT start / 86400 AS day, SUM(end - start) AS secs,
+        SELECT (start + CAST(? AS INTEGER)) / 86400 AS day, SUM(end - start) AS secs,
             SUM(CASE WHEN category = 'ai' THEN end - start ELSE 0 END) AS ai
         FROM spans WHERE user_id = ? AND start >= ?
-        GROUP BY day`).all(user.id, weekStart) as {day: number; secs: number; ai: number}[];
+        GROUP BY day`).all(off, user.id, weekStart) as {day: number; secs: number; ai: number}[];
     const days = [];
-    for (let d = weekStart / 86400; d <= todayStart/86400; d++) {
+    const firstDay = (weekStart + off) / 86400;
+    for (let d = firstDay; d <= firstDay + 6; d++) {
         const r = rows.find((row) => row.day === d);
         days.push({
             date: new Date(d * 86400 * 1000).toISOString().slice(0, 10),
@@ -226,9 +243,9 @@ export function profile(res: ServerResponse, name: string): void {
     }
     
     const commitRows = db.prepare(`
-    SELECT project, time / 86400 AS day, COUNT(*) AS n, SUM(added) AS added, SUM(removed) AS removed
+    SELECT project, (time + CAST(? AS INTEGER)) / 86400 AS day, COUNT(*) AS n, SUM(added) AS added, SUM(removed) AS removed
     FROM commits WHERE user_id = ? AND time >= ?
-    GROUP BY project, day`).all(user.id, weekStart) as
+    GROUP BY project, day`).all(off, user.id, weekStart) as
     { project: string; day: number; n: number; added: number; removed: number}[]
 const commits = { total: 0, added: 0, removed: 0,
     byProject: {} as Record<string, { commits: number; added: number; removed: number}>}
@@ -240,7 +257,7 @@ for (const r of commitRows) {
     commits.total += r.n;
     commits.added += r.added;
     commits.removed += r.removed;
-    const day = days[r.day - weekStart / 86400];
+    const day = days[r.day - firstDay];
     if (day) day.commits += r.n;
     }
 
@@ -255,9 +272,10 @@ for (const r of commitRows) {
     });
 }
 
-export function leaderboard(res: ServerResponse): void {
+export function leaderboard(res: ServerResponse, tz: string | null): void {
     const now = Math.floor(Date.now() / 1000);
-    const since = now - (now % 86400) - 6 * 86400;
+    const off = tzOffset(tz);
+    const since = midnight(now, off) - 6 * 86400;
 
     const rows = db.prepare(`
         SELECT u.name, u.hc_status, SUM(s.end - s.start) AS secs,
@@ -269,7 +287,7 @@ export function leaderboard(res: ServerResponse): void {
         LIMIT 50`).all(since) as { name: string; hc_status: string | null; secs: number; ai: number;}[];
 
     send(res, 200, {
-        since: new Date(since * 1000).toISOString().slice(0, 10),
+        since: new Date((since + off) * 1000).toISOString().slice(0, 10),
         users: rows.map((r, i) => ({
             rank: i+1,
             name: r.name,

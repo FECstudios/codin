@@ -1,0 +1,16 @@
+# ~/.config/systemd/user/codin.service (%h = your home folder)
+[Unit]
+Description=codin server
+[Service]
+WorkingDirectory=%h/codin/codin-server
+# PORT, HC_CLIENT_ID, HC_CLIENT_SECRET, PUBLIC_URL
+EnvironmentFile=%h/.config/codin/codin.env
+Environment=CODIN_DB=%h/codin-data/codin.db
+Environment=HOST=127.0.0.1
+Environment=TRUST_PROXY=1
+# put the output of `which node` here
+ExecStart=/path/to/node out/index.js
+Restart=on-failure
+RestartSec=5
+[Install]
+WantedBy=default.target

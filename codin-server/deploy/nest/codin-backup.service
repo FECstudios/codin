@@ -1,0 +1,8 @@
+# ~/.config/systemd/user/codin-backup.service (started by codin-backup.timer)
+[Unit]
+Description=codin database backup
+[Service]
+Type=oneshot
+WorkingDirectory=%h/codin/codin-server
+Environment=CODIN_DB=%h/codin-data/codin.db
+ExecStart=/path/to/node out/backup.js %h/codin-data/backups
