@@ -17,10 +17,15 @@ async function api(method, path, body, headers = {}) {
 }
 
 function showKey(apiKey) {
-    const config = { server: location.origin, apiKey };
-    $('config').textContent = JSON.stringify(config, null, 2);
+    $('command').textContent = `npm run login -- ${apiKey} ${location.origin}`;
+    $('copy').textContent = 'Copy'
     $('keyBox').hidden = false;
 }
+
+$('copy').addEventListener('click', async () => {
+    await navigator.clipboard.writeText($('command').textContent);
+    $('copy').textContent = 'Copied'
+})
 
 async function load(params) {
     const me = await api('GET', '/api/me');

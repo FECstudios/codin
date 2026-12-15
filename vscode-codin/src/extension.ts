@@ -6,6 +6,7 @@ import * as os from 'os';
 import { Store } from './store'
 import { Tracker } from './tracker'
 import { computeStats, formatDuration, Stats } from './stats'
+import { daemonStatus } from './daemon';
 
 
 const IDLE_SECONDS = 15 * 60
@@ -18,6 +19,9 @@ export function activate(context: vscode.ExtensionContext) {
 	const bar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
 	bar.command = 'vscode-codin.stats';
 	bar.show();
+
+	const daemonBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 99);
+	daemonBar.show();
 
 	const refresh = async () => {
 		const stats = computeStats(await store.readyDay(new Date()), IDLE_SECONDS);
@@ -36,6 +40,14 @@ export function activate(context: vscode.ExtensionContext) {
 		].join(' · ');
 		bar.tooltip = tooltip(stats);
 	
+		const d = await daemonStatus();
+		if (!d) {
+			daemonBar.text = '$(warning) codin daemon off';
+			daemonBar.tooltip = 'Start it in the codin-daemon folder: npm start'
+		} else if (d.upload.error) {
+			daemonBar.text = '$(warning) codin upload';
+			daemonBar.tooltip = `Daemon running, ${d.upload.pending} spans waiting for upload`
+		}
 	};
 
 	const tracker = new Tracker(store, log, refresh);
@@ -47,6 +59,7 @@ export function activate(context: vscode.ExtensionContext) {
 	context.subscriptions.push(
 		log,
 		bar,
+		daemonBar,
 		tracker,
 		{dispose: () => clearInterval(interval) },
 		vscode.commands.registerCommand('vscode-codin.stats', async () => {
