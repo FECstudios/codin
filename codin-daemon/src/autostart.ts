@@ -72,7 +72,7 @@ if (process.platform === 'darwin') {
         X-GNOME-Autostart-enabled=true
         `)
             startNow();
-            console.log(`Hyptland ignores this file. Add to hyprland.conf instead:\n    exec-once = "${node}" "${script}" --background`);
+            console.log(`Hyprland ignores this file. Add to hyprland.conf instead:\n    exec-once = "${node}" "${script}" --background`);
     }
 }
 

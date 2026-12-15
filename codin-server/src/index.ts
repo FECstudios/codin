@@ -16,7 +16,10 @@ const server = http.createServer(async (req , res) => {
             res.writeHead(302, { location: '/me' });
             return res.end();
         }
-        if (req.method === 'GET' && url.pathname === '/healthz') return send(res, 200, { ok: true });
+        if (req.method === 'GET' && url.pathname === '/healthz') {
+            db.prepare('SELECT 1').get();
+            return send(res, 200, { ok: true })
+        }
         if (req.method === 'POST' && url.pathname === '/api/commits') return await uploadCommits(req,res)
         if (req.method === 'POST' && url.pathname === '/api/register') return await register(req,res);
         if (req.method === 'POST' && url.pathname === '/api/spans') return await uploadSpans(req, res);

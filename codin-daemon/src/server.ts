@@ -3,6 +3,7 @@ import * as http from 'node:http'
 export const PORT = 5917;
 const MAX_BODY = 10_000;
 
+const HOSTS = [`127.0.0.1:${PORT}`, `localhost:${PORT}`]
 export interface ActivityEvent {
     source: string;
     type: string;
@@ -21,6 +22,7 @@ export function startServer(
             res.writeHead(status, { 'Content-Type': 'application/json' });
             res.end(body === undefined ? '' : JSON.stringify(body));
         };
+        if (!HOSTS.includes(req.headers.host ?? '')) return send(403, {error: 'wrong host'})
         if (req.method === 'GET' && req.url === '/summary') {
             return send(200, getSummary());
         }
