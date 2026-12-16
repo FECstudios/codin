@@ -2,6 +2,8 @@
 A self-hosted coding time tracker, a Hackatime alternative.
 Works on macOS, Windows and Linux.
 
+**Demo video:** https://cdn.hackclub.com/01a27fd0-6f3b-721a-8e37-6f01146bdb4c/codinvideo.mp4
+
 ## How it works
 
 - **codin-daemon** runs on your computer, looks at the active window every 5 s
