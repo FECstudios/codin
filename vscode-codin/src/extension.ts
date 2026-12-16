@@ -46,7 +46,10 @@ export function activate(context: vscode.ExtensionContext) {
 			daemonBar.tooltip = 'Start it in the codin-daemon folder: npm start'
 		} else if (d.upload.error) {
 			daemonBar.text = '$(warning) codin upload';
-			daemonBar.tooltip = `Daemon running, ${d.upload.pending} spans waiting for upload`
+			daemonBar.tooltip = `Upload failed: ${d.upload.error}`;
+		} else {
+			daemonBar.text = '$(cloud) codin';
+			daemonBar.tooltip = `Daemon running, ${d.upload.pending} spans waiting for upload`;
 		}
 	};
 

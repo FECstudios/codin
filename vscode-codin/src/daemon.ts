@@ -13,7 +13,8 @@ export function daemonStatus(): Promise<DaemonStatus | undefined> {
     return new Promise((resolve) => {
         const req = http.get({ ...DAEMON, path: '/summary', timeout: 1000}, (res) => {
             let body = '';
-            res.on('data', (chunk) => {
+            res.on('data', (chunk) => (body += chunk));
+            res.on('end', () => {
                 try {
                     resolve(JSON.parse(body));
                 } catch {
